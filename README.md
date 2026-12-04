@@ -74,7 +74,7 @@ Conteo de piedras (u otros objetos) en video transectas, en el navegador.
 - Los datos se guardan solos en el navegador hasta descargarlos.
 - **Formatos:** MP4/MOV en H.264 funciona en todos los navegadores; H.265/HEVC solo en Safari y en Chrome de Mac.
 
-### Analizar · Fotoplantas — [`/fotoplantas/`](https://culturaoceanica.org/fotoplantas/) *(prototipo v0.3, sin tarjeta en la portada)*
+### Analizar · Fotoplantas — [`/fotoplantas/`](https://culturaoceanica.org/fotoplantas/) *(prototipo v0.4, sin tarjeta en la portada)*
 
 Cobertura de plantas flotantes (*Lemna*) en fotos cenitales de peceras experimentales, en el navegador.
 
@@ -86,6 +86,7 @@ Cobertura de plantas flotantes (*Lemna*) en fotos cenitales de peceras experimen
 - **Descargar:** ZIP por sesión con `resultados.csv` (una fila por foto aprobada), `config_usada.json`, máscaras PNG (R = clase, G = corregido a mano) y superpuestas JPG. La config (contorno, umbrales, fronda, tabla pecera → tratamiento) se puede guardar y cargar.
 - **Guardado automático:** la configuración (contorno, umbrales, frondas, tabla, operador) va a `localStorage` y las anotaciones de cada foto (pecera, correcciones del pincel, aprobación), por nombre de archivo, a IndexedDB. Al volver a cargar fotos con el mismo nombre aparecen restauradas; **🗑 Borrar anotaciones** las limpia.
 - **Ayuda:** botón **?** con el protocolo de captura, el paso a paso y la descripción de cada variable.
+- **Decoración:** `deco.js` dibuja parches de frondas en contorno detrás de los paneles (SVG generado con semilla fija).
 - **Librerías incluidas** en `fotoplantas/lib/`: jsQR (Apache-2.0), JSZip (MIT), exifr (MIT). `fotoplantas/ejemplos/` tiene 5 fotos de prueba.
 
 ---

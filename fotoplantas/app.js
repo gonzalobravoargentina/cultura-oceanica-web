@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.3.0';
+  var VERSION = '0.4.0';
   var CLASS_RGB = { 1: [60, 200, 60], 2: [255, 220, 0], 3: [255, 0, 255] };
   var CLASS_NAME = { 1: 'Verde sana', 2: 'Clorótica', 3: 'Senescente' };
   var MAX_RECT_SIDE = 1600;     // longest side of the rectified image (px)

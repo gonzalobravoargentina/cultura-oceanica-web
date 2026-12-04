@@ -19,7 +19,7 @@
   --c-sana: #3cc83c; --c-clor: #ffdc00; --c-sen: #ff00ff; --c-edit: #00e5ff;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--co-navy); color: var(--co-white); font-family: var(--co-font-body); font-size: 15px; }
+html, body { margin: 0; color: var(--co-white); font-family: var(--co-font-body); font-size: 15px; }
 a { color: var(--co-teal); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -157,9 +157,16 @@ table.list tr.cur td { background: var(--co-teal-glow); }
 .modal code { font-size: .85rem; color: var(--co-white); }
 .modal .x { position: absolute; top: 12px; right: 12px; }
 footer.fp-foot { padding: 24px var(--co-pad-x); color: var(--co-muted); font-size: .8rem; text-align: center; }
+
+/* ── decorative Lemna patches behind the panels (deco.js) ── */
+html { background: var(--co-navy); }
+body { background: transparent; }
+.lm-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
+  fill: var(--co-navy); stroke: var(--co-teal); stroke-width: 1.1; stroke-linejoin: round; opacity: .5; }
 </style>
 </head>
 <body>
+<svg class="lm-bg" id="lmBg" aria-hidden="true" focusable="false"></svg>
 
 <nav class="sitenav">
   <a class="sitenav-brand" href="/">CULTURA <span>OCEÁNICA</span></a>
@@ -423,12 +430,13 @@ footer.fp-foot { padding: 24px var(--co-pad-x); color: var(--co-muted); font-siz
 </div>
 
 <footer class="fp-foot">
-  Cultura Oceánica · Fotoplantas v0.3 (prototipo) · Las fotos y los datos quedan en tu computadora
+  Cultura Oceánica · Fotoplantas v0.4 (prototipo) · Las fotos y los datos quedan en tu computadora
 </footer>
 
 <script src="lib/jsQR.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script src="lib/exifr.lite.umd.js"></script>
-<script src="app.js?v=0.3"></script>
+<script src="deco.js?v=0.4"></script>
+<script src="app.js?v=0.4"></script>
 </body>
 </html>
