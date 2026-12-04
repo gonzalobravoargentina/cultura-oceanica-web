@@ -33,6 +33,7 @@ button { cursor: pointer; }
 .btn.on { background: var(--co-teal); border-color: var(--co-teal); color: var(--co-navy); font-weight: 600; }
 .btn.sm { padding: 3px 9px; font-size: .85rem; }
 .btn:disabled { opacity: .4; cursor: default; }
+#btnReset:hover { border-color: var(--co-error); color: var(--co-error); }
 .btn.help { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; font-weight: 700; font-size: 1.05rem;
   border-color: var(--co-teal); color: var(--co-teal); }
 .btn.help:hover { background: var(--co-teal); color: var(--co-navy); }
@@ -180,6 +181,7 @@ footer.fp-foot { padding: 24px var(--co-pad-x); color: var(--co-muted); font-siz
     <div class="head-actions">
       <label for="operator">Operador/a</label>
       <input type="text" id="operator" placeholder="Nombre y apellido" size="16">
+      <button class="btn" id="btnReset" type="button" title="Borrar las anotaciones guardadas en este navegador (correcciones, peceras manuales y aprobaciones). La configuración queda.">🗑 Borrar anotaciones</button>
       <button class="btn help" id="btnHelp" type="button" title="Ayuda: qué hace la herramienta y cómo se usa (tecla ?)">?</button>
       <button class="btn primary" id="btnExport" type="button" title="ZIP con resultados.csv, config_usada.json, máscaras y superpuestas de las fotos aprobadas">⬇ Descargar ZIP</button>
     </div>
@@ -324,7 +326,7 @@ footer.fp-foot { padding: 24px var(--co-pad-x); color: var(--co-muted); font-siz
   <section class="panel list-panel" aria-label="Fotos">
     <div class="list-head">
       <h2>Fotos <span class="status" id="listCount"></span></h2>
-      <span class="status">Solo las fotos aprobadas entran en el ZIP.</span>
+      <span class="status">Las anotaciones se guardan solas en este navegador (por nombre de foto). Solo las aprobadas entran en el ZIP.</span>
     </div>
     <div class="tablewrap">
       <table class="list">
@@ -371,6 +373,15 @@ footer.fp-foot { padding: 24px var(--co-pad-x); color: var(--co-muted); font-siz
       <li>Al terminar, <b>⬇ Descargar ZIP</b>. Guardá también la <b>config</b> para que todos los pasantes usen los mismos criterios.</li>
     </ol>
 
+    <h3>Guardado automático</h3>
+    <p>Todo se guarda solo en <b>este navegador</b>, sin conexión a internet: el contorno, los umbrales, la calibración de frondas, la tabla de tratamientos y tu nombre, y para cada foto (identificada por su <b>nombre de archivo</b>) la pecera, las correcciones con pincel y si está aprobada. Si se corta la luz, se cierra la pestaña o se reinicia la compu, volvé a abrir la página y cargá las <b>mismas fotos</b>: las anotaciones aparecen solas.</p>
+    <ul>
+      <li>Las correcciones solo se recuperan si el <b>contorno</b> es el mismo; las aprobaciones, si además los <b>umbrales</b> son los mismos.</li>
+      <li>Lo guardado queda en esta computadora y este navegador: no pasa a otra compu ni a otro navegador. Borrar los datos de navegación también lo borra.</li>
+      <li><b>🗑 Borrar anotaciones</b> limpia las anotaciones de las fotos (la configuración queda). Hacelo al empezar un experimento nuevo con nombres de foto repetidos.</li>
+      <li>El respaldo definitivo es el <b>ZIP</b>: descargalo al terminar cada sesión.</li>
+    </ul>
+
     <h3>3 · Qué mide</h3>
     <table>
       <tr><th>Variable</th><th>Definición</th></tr>
@@ -406,18 +417,18 @@ footer.fp-foot { padding: 24px var(--co-pad-x); color: var(--co-muted); font-siz
       <li>El número de frondas es una estimación por área; el conteo directo fronda por fronda llegará con fotos originales en alta resolución.</li>
       <li>La clasificación usa umbrales de color fijos. Las máscaras corregidas se van a usar para entrenar un clasificador más robusto.</li>
       <li>Un solo contorno para toda la sesión (requiere cámara fija). Las correcciones con pincel se pierden si se cambia el contorno o los umbrales.</li>
-      <li>Los datos no se guardan en el navegador: descargá el ZIP antes de cerrar la página.</li>
+      <li>Las fotos con el mismo nombre se consideran la misma foto. Si una cámara reinicia la numeración (p. ej. <code>DSCN0001.JPG</code>), renombrá las fotos o usá 🗑 Borrar anotaciones entre experimentos.</li>
     </ul>
   </div>
 </div>
 
 <footer class="fp-foot">
-  Cultura Oceánica · Fotoplantas v0.2.1 (prototipo) · Las fotos y los datos quedan en tu computadora
+  Cultura Oceánica · Fotoplantas v0.3 (prototipo) · Las fotos y los datos quedan en tu computadora
 </footer>
 
 <script src="lib/jsQR.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script src="lib/exifr.lite.umd.js"></script>
-<script src="app.js?v=0.2.1"></script>
+<script src="app.js?v=0.3"></script>
 </body>
 </html>

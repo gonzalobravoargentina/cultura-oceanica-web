@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.2.1';
+  var VERSION = '0.3.0';
   var CLASS_RGB = { 1: [60, 200, 60], 2: [255, 220, 0], 3: [255, 0, 255] };
   var CLASS_NAME = { 1: 'Verde sana', 2: 'Clorótica', 3: 'Senescente' };
   var MAX_RECT_SIDE = 1600;     // longest side of the rectified image (px)
@@ -89,6 +89,80 @@
     return x;
   }
 
+  // ── Persistence (autosave in this browser) ───────────────────────
+  // Session config (contour, thresholds, frond calibration, tank table, operator) -> localStorage.
+  // Per-photo annotations, keyed by file name (tank, manual edits, approval) -> IndexedDB,
+  // since edit masks are too large for localStorage. Edits are stored sparse (index + value).
+  var LS_CFG = 'fp.config.v1', LS_WHO = 'fp.operator';
+  function roiKey() { return JSON.stringify(S.roi.map(function (q) { return [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]; })); }
+  function stateKey() { return roiKey() + '|' + JSON.stringify(S.params); }
+  var cfgT;
+  function saveConfig() {
+    clearTimeout(cfgT);
+    cfgT = setTimeout(function () {
+      try {
+        localStorage.setItem(LS_CFG, JSON.stringify({ roi: S.roi, params: S.params, frond: S.frond, tanks: S.tanks }));
+        localStorage.setItem(LS_WHO, $('operator').value);
+      } catch (e) { /* storage full or private mode: the ZIP still works */ }
+    }, 250);
+  }
+  function loadConfig() {
+    try {
+      var c = JSON.parse(localStorage.getItem(LS_CFG) || 'null');
+      if (c) {
+        if (Array.isArray(c.roi) && (c.roi.length === 4)) S.roi = c.roi;
+        if (c.params) S.params = Object.assign({}, DEFAULT_PARAMS, c.params);
+        if (Array.isArray(c.frond)) S.frond = c.frond;
+        if (c.tanks) S.tanks = c.tanks;
+      }
+      $('operator').value = localStorage.getItem(LS_WHO) || '';
+    } catch (e) { /* ignore corrupt storage */ }
+    $('tankTable').value = Object.keys(S.tanks).map(function (k) { return k + ',' + S.tanks[k]; }).join('\n');
+  }
+  var dbP = null;
+  function db() {
+    if (!dbP) dbP = new Promise(function (res, rej) {
+      var r = indexedDB.open('fotoplantas', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('photos'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+    return dbP;
+  }
+  function dbReq(mode, fn) {
+    return db().then(function (d) {
+      return new Promise(function (res) {
+        var tx = d.transaction('photos', mode), q = fn(tx.objectStore('photos'));
+        tx.oncomplete = function () { res(q && q.result); };
+        tx.onerror = tx.onabort = function () { res(null); };
+      });
+    }).catch(function () { return null; });
+  }
+  function dbGet(k) { return dbReq('readonly', function (st) { return st.get(k); }); }
+  function dbPut(k, v) { return dbReq('readwrite', function (st) { return st.put(v, k); }); }
+  function dbClear() { return dbReq('readwrite', function (st) { return st.clear(); }); }
+  function sparseEdits(p) {
+    var idx = [], val = [];
+    for (var i = 0; i < p.edits.length; i++) if (p.edits[i] >= 0) { idx.push(i); val.push(p.edits[i]); }
+    return idx.length ? { W: p.rect.W, H: p.rect.H, roi: roiKey(), idx: Int32Array.from(idx), val: Int8Array.from(val) } : null;
+  }
+  function savePhoto(p) {
+    if (!p) return;
+    clearTimeout(p._saveT);
+    p._saveT = setTimeout(function () {
+      var rec = { name: p.name, size: p.file.size, tank: p.tank, tankSource: p.tankSource,
+        approvedKey: p.approved ? stateKey() : null, updated: Date.now(),
+        edits: p.rect && p.edits ? sparseEdits(p) : (p.saved && p.saved.edits) || null };
+      p.saved = rec;
+      dbPut(p.name, rec);
+    }, 400);
+  }
+  function restoreEdits(p) {   // called right after rectification
+    var e = p.saved && p.saved.edits;
+    if (!e || e.W !== p.rect.W || e.H !== p.rect.H || e.roi !== roiKey()) return;
+    for (var i = 0; i < e.idx.length; i++) p.edits[e.idx[i]] = e.val[i];
+  }
+
   // ── Loading photos ───────────────────────────────────────────────
   function isImage(f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp|tiff?)$/i.test(f.name); }
   async function addFiles(list) {
@@ -101,8 +175,11 @@
       catch (e) { flash('No se pudo leer ' + f.name, '#f07070'); }
     }
     msg('');
+    var restored = S.photos.filter(function (p) { return p.restored && !p.results; });
+    if (restored.length && S.roi.length === 4) restored.forEach(ensureAnalysis);
+    if (restored.length) flash(restored.length + ' foto(s) con anotaciones recuperadas', '#3cc8a0');
     S.photos.sort(function (a, b) { return (a.date - b.date) || a.name.localeCompare(b.name, undefined, { numeric: true }); });
-    if (added) flash(added + ' foto(s) cargadas', '#52c98a');
+    if (added && !restored.length) flash(added + ' foto(s) cargadas', '#52c98a');
     if (S.idx < 0 && S.photos.length) show(0); else renderAll();
   }
   async function loadPhoto(file) {
@@ -114,6 +191,12 @@
     if (!p.date) { p.date = new Date(file.lastModified); p.dateSource = 'archivo'; }
     var qr = readQR(bmp);
     if (qr) { p.tank = qr; p.tankSource = 'qr'; }
+    var rec = await dbGet(file.name);
+    if (rec) {
+      p.saved = rec; p.restored = !!(rec.tank || rec.approvedKey || rec.edits);
+      if (!qr && rec.tank) { p.tank = rec.tank; p.tankSource = rec.tankSource || 'manual'; }
+      p.approved = !!rec.approvedKey && rec.approvedKey === stateKey();
+    }
     return p;
   }
   function readQR(bmp) {
@@ -149,6 +232,7 @@
     }
     p.rect = { W: W, H: H, rgba: out };
     p.edits = new Int8Array(W * H).fill(-1);
+    restoreEdits(p);
     p.auto = null;
   }
 
@@ -233,6 +317,7 @@
     S.photos.forEach(function (p) {
       if (!keepRect) { p.rect = null; p.edits = null; }
       p.auto = null; p.results = null; p.approved = false;
+      savePhoto(p);
     });
     S.undo = [];
   }
@@ -315,7 +400,7 @@
     msg(S.tool === 'frond' ? 'Fronda: clic sobre una fronda aislada (' + S.frond.length + ' registradas)' : '');
   }
 
-  function renderAll() { renderNav(); renderBoxes(); renderList(); renderSide(); setToolUI(); }
+  function renderAll() { saveConfig(); renderNav(); renderBoxes(); renderList(); renderSide(); setToolUI(); }
   function renderNav() {
     var p = cur(), n = S.photos.length;
     $('curIdx').textContent = p ? (S.idx + 1) + ' / ' + n : '—';
@@ -347,7 +432,7 @@
         row('N° frondas', r ? (r.n_frondas == null ? '—' : r.n_frondas.toLocaleString('es-AR')) + ' <span class="status">(' + r.metodo_conteo + ')</span>' : '—')
       : '';
     var ts = $('tankSel');
-    if (ts) ts.onchange = function () { p.tank = ts.value; p.tankSource = 'manual'; if (p.results) compute(p); renderAll(); };
+    if (ts) ts.onchange = function () { p.tank = ts.value; p.tankSource = 'manual'; if (p.results) compute(p); savePhoto(p); renderAll(); };
     $('qcTable').innerHTML = r ? row('Corregido a mano', nfmt(r.pct_corregido_manual, 2) + ' %') + row('Reflejo detectado', nfmt(r.pct_reflejo, 1) + ' %') : '';
     $('flags').textContent = r && r.flags.length ? '⚠ ' + r.flags.join(' · ') : '';
   }
@@ -430,7 +515,7 @@
     if (stroke.changed.size) {
       S.undo.push({ p: stroke.p, idx: Int32Array.from(stroke.changed.keys()), prev: Int8Array.from(stroke.changed.values()) });
       if (S.undo.length > UNDO_MAX) S.undo.shift();
-      compute(stroke.p); renderAll();
+      compute(stroke.p); savePhoto(stroke.p); renderAll();
     }
     stroke = null;
   }
@@ -440,7 +525,7 @@
     u.p.approved = false;
     var j = S.photos.indexOf(u.p);
     if (j !== S.idx) { S.idx = j; setView('analysis'); draw(true); }
-    compute(u.p); requestDraw(); renderAll(); flash('Deshecho', '#92b8cc');
+    compute(u.p); savePhoto(u.p); requestDraw(); renderAll(); flash('Deshecho', '#92b8cc');
   }
 
   function calibrateFrond(p, x, y) {
@@ -582,7 +667,7 @@
     if (!$('operator').value.trim()) { flash('Escribí tu nombre en Operador/a', '#f4a261'); $('operator').focus(); return; }
     if (!ensureAnalysis(p)) { flash('Primero marcá el contorno del agua', '#f4a261'); return; }
     if (!p.tank) { flash('Elegí la pecera antes de aprobar', '#f4a261'); return; }
-    compute(p); p.approved = true; S.lastApproveAt = Date.now();
+    compute(p); p.approved = true; savePhoto(p); S.lastApproveAt = Date.now();
     var next = -1;
     for (var i = S.idx + 1; i < S.photos.length; i++) if (!S.photos[i].approved) { next = i; break; }
     if (next >= 0) { flash('Aprobada ✓', '#52c98a'); show(next); }
@@ -677,7 +762,7 @@
     var rows = [cols.join(',')], used = {};
     for (var i = 0; i < ok.length; i++) {
       var p = ok[i]; msg('Armando ZIP ' + (i + 1) + '/' + ok.length + '…');
-      compute(p);
+      ensureAnalysis(p);
       var r = p.results, base = slug(p.tank) + '_' + fmtDate(p.date, true);
       if (used[base]) base += '_' + (++used[base]); else used[base] = 1;
       var row = Object.assign({ id: base + '_' + slug(op), pecera: p.tank, tratamiento: S.tanks[p.tank] || '', fecha_hora: fmtDate(p.date),
@@ -742,6 +827,19 @@
   $('zFit').onclick = fit;
 
   // ── Init ─────────────────────────────────────────────────────────
-  buildSliders(); setView('original'); renderAll();
+  $('operator').oninput = saveConfig;
+  $('btnReset').onclick = async function () {
+    if (!confirm('Se van a borrar las anotaciones guardadas en este navegador: correcciones con pincel, peceras elegidas a mano y aprobaciones de todas las fotos.\n\nEl contorno, los umbrales, la calibración de frondas y la tabla de tratamientos se mantienen. ¿Seguir?')) return;
+    await dbClear();
+    S.photos.forEach(function (p) {
+      p.saved = null; p.restored = false; p.approved = false;
+      if (p.edits) p.edits.fill(-1);
+      if (p.tankSource !== 'qr') p.tank = '';
+      if (p.auto) compute(p);
+    });
+    S.undo = []; if (cur()) draw(false); renderAll(); flash('Anotaciones borradas', '#f07070');
+  };
+
+  loadConfig(); buildSliders(); setView('original'); renderAll();
   window.FP = { S: S, ensureAnalysis: ensureAnalysis, show: show };   // hook for automated tests
 })();
