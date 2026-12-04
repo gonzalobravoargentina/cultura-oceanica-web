@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.2.0';
+  var VERSION = '0.2.1';
   var CLASS_RGB = { 1: [60, 200, 60], 2: [255, 220, 0], 3: [255, 0, 255] };
   var CLASS_NAME = { 1: 'Verde sana', 2: 'Clorótica', 3: 'Senescente' };
   var MAX_RECT_SIDE = 1600;     // longest side of the rectified image (px)
@@ -460,6 +460,8 @@
   var drag = null, spaceDown = false;
   stage.addEventListener('pointerdown', function (e) {
     var p = cur(); if (!p) return;
+    // clicks on overlaid controls (zoom buttons) must reach the button, not the image
+    if (e.target.closest('button, .zoombox')) return;
     stage.setPointerCapture(e.pointerId);
     var pt = toImg(e);
     if (e.button === 1 || e.button === 2 || spaceDown || S.tool === 'pan') {
@@ -482,7 +484,8 @@
     }
   });
   stage.addEventListener('pointermove', function (e) {
-    var b = stage.getBoundingClientRect(); lastPt = [e.clientX - b.left, e.clientY - b.top]; updateBrush();
+    var b = stage.getBoundingClientRect();
+    lastPt = !drag && e.target.closest('button, .zoombox') ? null : [e.clientX - b.left, e.clientY - b.top]; updateBrush();
     if (!drag) return;
     var p = cur(), pt = toImg(e);
     if (drag.pan) { vw.tx = drag.tx + e.clientX - drag.x; vw.ty = drag.ty + e.clientY - drag.y; applyView(); }
