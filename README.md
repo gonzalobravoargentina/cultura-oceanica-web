@@ -74,6 +74,19 @@ Conteo de piedras (u otros objetos) en video transectas, en el navegador.
 - Los datos se guardan solos en el navegador hasta descargarlos.
 - **Formatos:** MP4/MOV en H.264 funciona en todos los navegadores; H.265/HEVC solo en Safari y en Chrome de Mac.
 
+### Analizar · Fotoplantas — [`/fotoplantas/`](https://culturaoceanica.org/fotoplantas/) *(prototipo v0.2, sin tarjeta en la portada)*
+
+Cobertura de plantas flotantes (*Lemna*) en fotos cenitales de peceras experimentales, en el navegador.
+
+- **Fotos locales:** se abren fotos sueltas o una carpeta (o se arrastran) y **no se suben**. La fecha sale del EXIF y la pecera de un código QR en la foto (o se elige a mano).
+- **Contorno del agua:** 4 esquinas marcadas una vez por sesión (cámara fija). La imagen se rectifica (homografía) y el % se calcula sobre toda la superficie de agua.
+- **Clases:** verde sana, clorótica y senescente por umbrales HSV ajustables; los huecos de agua entre frondas no cuentan. Avisa cuando hay reflejo fuerte.
+- **Corrección manual:** pincel para pintar (por clase) y borrar (pasa a agua), con deshacer. Las zonas corregidas quedan registradas.
+- **Frondas:** número estimado = área de planta ÷ área mediana de frondas aisladas calibradas con clics.
+- **Descargar:** ZIP por sesión con `resultados.csv` (una fila por foto aprobada), `config_usada.json`, máscaras PNG (R = clase, G = corregido a mano) y superpuestas JPG. La config (contorno, umbrales, fronda, tabla pecera → tratamiento) se puede guardar y cargar.
+- **Ayuda:** botón **?** con el protocolo de captura, el paso a paso y la descripción de cada variable.
+- **Librerías incluidas** en `fotoplantas/lib/`: jsQR (Apache-2.0), JSZip (MIT), exifr (MIT). `fotoplantas/ejemplos/` tiene 5 fotos de prueba.
+
 ---
 
 ## Estructura del sitio
@@ -93,6 +106,7 @@ Conteo de piedras (u otros objetos) en video transectas, en el navegador.
 │   ├── index.html
 │   └── assets/           →   app.js, modelo, Three.js, fuente, logo y licencias
 ├── videotransecta/       → Anotador de videos (index.html + app.js, sin librerías)
+├── fotoplantas/          → Fotoplantas: cobertura de Lemna en peceras (index.html + app.js + lib/ + ejemplos/)
 ├── fotocuadrantes/       → Fotocuadrantes: conteo y cobertura en fotos (index.html + app.js)
 │   └── cropper/          →   Quadrat Cropper (copia publicada, no editar a mano)
 │       ├── index.html, css/, js/, vendor/
@@ -149,6 +163,7 @@ python3 -m http.server 8000
 # → http://localhost:8000/fotocuadrantes/
 # → http://localhost:8000/fotocuadrantes/cropper/
 # → http://localhost:8000/videotransecta/
+# → http://localhost:8000/fotoplantas/
 ```
 
 Hace falta un servidor (no alcanza con abrir el `index.html` con doble clic): la guía carga JSON y el Quadrat Cropper usa Web Workers, y ninguno de los dos funciona desde `file://`.
