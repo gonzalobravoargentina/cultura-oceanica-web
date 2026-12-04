@@ -87,7 +87,7 @@ Cobertura de plantas flotantes (*Lemna*) en fotos cenitales de peceras experimen
 - **Guardado automático:** la configuración (contorno, umbrales, frondas, tabla, operador) va a `localStorage` y las anotaciones de cada foto (pecera, correcciones del pincel, aprobación), por nombre de archivo, a IndexedDB. Al volver a cargar fotos con el mismo nombre aparecen restauradas; **🗑 Borrar anotaciones** las limpia.
 - **Ayuda:** botón **?** con el protocolo de captura, el paso a paso y la descripción de cada variable.
 - **Decoración:** `deco.js` dibuja parches de frondas en contorno detrás de los paneles (SVG generado con semilla fija).
-- **Librerías incluidas** en `fotoplantas/lib/`: jsQR (Apache-2.0), JSZip (MIT), exifr (MIT). `fotoplantas/ejemplos/` tiene 5 fotos de prueba.
+- **Librerías incluidas** en `fotoplantas/lib/`: jsQR (Apache-2.0), JSZip (MIT), exifr (MIT).
 
 ---
 
@@ -108,7 +108,7 @@ Cobertura de plantas flotantes (*Lemna*) en fotos cenitales de peceras experimen
 │   ├── index.html
 │   └── assets/           →   app.js, modelo, Three.js, fuente, logo y licencias
 ├── videotransecta/       → Anotador de videos (index.html + app.js, sin librerías)
-├── fotoplantas/          → Fotoplantas: cobertura de Lemna en peceras (index.html + app.js + lib/ + ejemplos/)
+├── fotoplantas/          → Fotoplantas: cobertura de Lemna en peceras (index.html + app.js + deco.js + lib/)
 ├── fotocuadrantes/       → Fotocuadrantes: conteo y cobertura en fotos (index.html + app.js)
 │   └── cropper/          →   Quadrat Cropper (copia publicada, no editar a mano)
 │       ├── index.html, css/, js/, vendor/

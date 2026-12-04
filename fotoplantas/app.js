@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.4.0';
+  var VERSION = '0.4.1';
   var CLASS_RGB = { 1: [60, 200, 60], 2: [255, 220, 0], 3: [255, 0, 255] };
   var CLASS_NAME = { 1: 'Verde sana', 2: 'Clorótica', 3: 'Senescente' };
   var MAX_RECT_SIDE = 1600;     // longest side of the rectified image (px)
@@ -625,14 +625,6 @@
   $('btnOpenDir').onclick = function () { $('dirInput').click(); };
   $('fileInput').onchange = function (e) { addFiles(e.target.files); e.target.value = ''; };
   $('dirInput').onchange = function (e) { addFiles(e.target.files); e.target.value = ''; };
-  $('btnExamples').onclick = async function () {
-    msg('Cargando fotos de ejemplo…'); var files = [];
-    for (var i = 1; i <= 5; i++) {
-      var r = await fetch('ejemplos/f' + i + '.jpg');
-      files.push(new File([await r.blob()], 'ejemplo_' + i + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
-    }
-    addFiles(files);
-  };
   document.querySelectorAll('[data-view]').forEach(function (b) {
     b.onclick = function () {
       setView(b.dataset.view);

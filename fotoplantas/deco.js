@@ -18,7 +18,7 @@
     { x: 1.01, y: 0.24, r: 210, n: 170 },    // right edge, upper
     { x: 0.10, y: 1.03, r: 200, n: 130 },    // bottom left
     { x: 0.93, y: 0.98, r: 190, n: 130 },    // bottom right
-    { x: 0.37, y: 0.10, r: 80, n: 26 },      // small raft in the header gap
+    { x: 0.435, y: 0.10, r: 70, n: 22 },    // small raft in the header gap
     { x: 0.70, y: 1.05, r: 110, n: 45 }      // small raft at the bottom
   ];
 
